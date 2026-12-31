@@ -1,0 +1,4 @@
+这是我的第一个git演示文件！
+创建时间：2026年12月31号，
+我正在学习git操作！
+花费时间断断续续从23号到30号，已完成了https://learngitbranching.js.org/?locale=zh_CN所有练习，
