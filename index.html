@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《银信归岸》· 侨乡文化交互式微电影</title>
+<link rel="stylesheet" href="/static/css/style.css?v=20261113a">
+<link rel="icon" href="/static/assets/seal.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="seal" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="3" y="3" width="42" height="42" rx="7" fill="none" stroke="#c8a15a" stroke-width="2.4"/>
+      <text x="24" y="21" text-anchor="middle" font-size="13" fill="#c8a15a" font-family="KaiTi,STKaiti,serif">银信</text>
+      <text x="24" y="36" text-anchor="middle" font-size="13" fill="#c8a15a" font-family="KaiTi,STKaiti,serif">归岸</text>
+    </svg>
+    <div class="brand-text">
+      <h1>银信归岸</h1>
+      <p>基于 AI 意图识别的侨乡文化交互式微电影 · 台山海口埠</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span id="engineBadge" class="badge badge-wait" title="意图识别引擎状态">检测中…</span>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============ 左：放映厅 ============ -->
+  <section class="stage">
+    <div class="player-wrap">
+      <video id="player" playsinline preload="auto" crossorigin="anonymous"></video>
+
+<!--      <div id="caption" class="caption"></div>-->  字幕层
+
+      <div id="poster" class="poster">
+        <div class="poster-inner">
+          <h2>银信归岸</h2>
+          <p>一纸银信，从旧金山漂回端芬海口埠，走了整整四个月。</p>
+          <p class="poster-sub">你的每一句话，决定这个故事怎么走下去。</p>
+          <button id="startBtn" class="btn btn-primary btn-lg">开始观影</button>
+        </div>
+      </div>
+
+      <div id="replyBubble" class="reply-bubble hidden"></div>
+
+      <!-- 自动播放被浏览器拦下时的兜底入口，避免语音交互后画面停在黑屏 -->
+      <div id="playGate" class="play-gate hidden">
+        <button id="playGateBtn" class="btn btn-primary btn-lg" type="button">▶ 点击继续播放</button>
+      </div>
+
+      <div id="endingCard" class="ending-card hidden"></div>
+
+      <!-- 交互面板：黑屏等待窗口出现 -->
+      <div id="decisionPanel" class="decision hidden">
+        <div class="decision-head">
+          <span class="dot-live"></span>
+          <span id="decisionScene">海口埠 · 骑楼老屋</span>
+        </div>
+        <p id="decisionQuestion" class="decision-q"></p>
+
+        <div id="optionChips" class="chips"></div>
+
+        <form id="inputForm" class="input-row" autocomplete="off">
+          <input id="textInput" type="text" maxlength="200" autocomplete="off"
+                 placeholder="说出你想说的话，例如：阿婆，我想听听这些信的故事">
+          <button type="button" id="micBtn" class="btn btn-mic" aria-pressed="false"
+                  title="语音输入（说完整理成文字，可修改后再提交）">🎙</button>
+          <button type="submit" id="sendBtn" class="btn btn-primary">发送</button>
+        </form>
+
+        <!-- 录音时长条：让观众看得见还能说多久，说完点 ■ 立即提交 -->
+        <div id="voiceMeter" class="voice-meter hidden" aria-hidden="true">
+          <div class="voice-meter-track"><div id="voiceMeterFill" class="voice-meter-fill"></div></div>
+          <span id="voiceMeterText" class="voice-meter-text"></span>
+        </div>
+
+        <div class="decision-foot">
+          <span id="voiceState" class="voice-state"></span>
+          <span id="aiMeta" class="ai-meta"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="playBtn" class="btn btn-ctl">▶</button>
+      <span id="timeNow" class="time">0:00</span>
+      <div class="progress" id="progress"><div class="progress-fill" id="progressFill"></div></div>
+      <span id="timeAll" class="time">0:00</span>
+      <button id="muteBtn" class="btn btn-ctl">🔊</button>
+<!--      <button id="capBtn" class="btn btn-ctl active" title="字幕">字</button>-->
+      <button id="fsBtn" class="btn btn-ctl" title="全屏">⛶</button>
+    </div>
+
+    <div class="now-playing">
+      <span id="segTitle" class="seg-title">—</span>
+      <span id="scoreTag" class="score-tag">传承指数 0</span>
+    </div>
+
+    <!-- 剧情脉络 -->
+    <div class="panel">
+      <h3>剧情脉络</h3>
+      <div id="storyMap" class="story-map"></div>
+      <ol id="pathLog" class="path-log"></ol>
+    </div>
+  </section>
+
+  <!-- ============ 右：侧栏 ============ -->
+  <aside class="sidebar">
+    <div class="panel">
+      <h3>AI 意图识别</h3>
+      <div id="enginePanel" class="kv-list">
+        <div class="kv"><span>引擎</span><b id="kEngine">—</b></div>
+        <div class="kv"><span>意图</span><b id="kIntent">—</b></div>
+        <div class="kv"><span>置信度</span><b id="kConf">—</b></div>
+        <div class="kv"><span>响应耗时</span><b id="kLat">—</b></div>
+      </div>
+      <p class="hint">文字 / 语音输入统一转为文本，由 DeepSeek 映射到剧情意图；
+        接口不可用时自动降级本地关键词引擎，交互不中断。
+        语音可连续说 60 秒，说完会由 AI 整理成文字填回输入框；确认或修改后点「发送」或「提问」才提交，提交后输入框清空并自动进入下一段。</p>
+    </div>
+
+    <div class="panel">
+      <h3>侨乡文化问答</h3>
+      <form id="askForm" class="ask-form">
+<!--        <input id="askInput" type="text" maxlength="200" placeholder="问问「银信」「海口埠」「口供纸」…">-->
+        <textarea id="askInput" maxlength="200" rows="3"
+                  placeholder="问问「银信」「海口埠」「口供纸」…"></textarea>
+        <button type="button" id="askMicBtn" class="btn btn-mic" aria-pressed="false"
+                title="语音提问（说完整理成文字，可修改后再提交）">🎙</button>
+        <button class="btn btn-primary" type="submit">提问</button>
+      </form>
+      <div id="askVoiceState" class="voice-state inline"></div>
+      <div id="askAnswer" class="ask-answer">试试问：银信是什么？</div>
+    </div>
+
+    <div class="panel">
+      <h3>作品留言</h3>
+      <form id="reviewForm" class="ask-form review-form" autocomplete="off">
+        <select id="revScore" title="评分">
+          <option value="5">★★★★★</option>
+          <option value="4">★★★★</option>
+          <option value="3">★★★</option>
+          <option value="2">★★</option>
+          <option value="1">★</option>
+        </select>
+        <div class="ask-row">
+          <textarea id="revInput" maxlength="200" rows="3" placeholder="匿名留言，说点感受…"></textarea>
+          <button type="button" id="revMicBtn" class="btn btn-mic" aria-pressed="false"
+                  title="语音输入（说完整理成文字，可修改后再提交）">🎙</button>
+          <button class="btn btn-primary" type="submit">提交</button>
+        </div>
+      </form>
+      <div id="revVoiceState" class="voice-state inline"></div>
+      <p class="hint">无需注册登录，匿名提交；支持手动输入或点 🎙 语音输入。</p>
+      <div id="reviews" class="reviews"></div>
+    </div>
+
+    <div class="panel">
+      <h3>运行数据</h3>
+      <div id="stats" class="kv-list"></div>
+    </div>
+  </aside>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/static/js/voice.js?v=20261110c"></script>
+<script src="/static/js/app.js?v=20261110c"></script>
+</body>
+</html>
