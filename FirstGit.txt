@@ -2,3 +2,14 @@
 创建时间：2026年12月31号，
 我正在学习git操作！
 花费时间断断续续从23号到30号，已完成了https://learngitbranching.js.org/?locale=zh_CN所有练习，
+
+VS Code中文出现乱码:
+git config配置中增加:
+git config --global core.quotepath false
+git config --global i18n.commitencoding utf-8
+git config --global i18n.logoutputencoding utf-8
+
+VS Code 端配套
+- 设置里 `files.encoding` 设为 `utf8`；
+- 终端字体：`terminal.integrated.fontFamily` 改成支持中文的字体，例如 `Microsoft YaHei Mono`、`Consolas, "Microsoft YaHei"`；
+- 也可以直接在 VS Code 改用 Git Bash 终端，它对中文友好很多。
